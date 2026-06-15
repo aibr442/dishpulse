@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DishPulse</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>DishPulse</h1>
+      <p id="subtitle">Starlink outage monitor</p>
+    </div>
+    <div class="header-actions">
+      <select id="langSelect" title="Language"><option value="ru">RU</option><option value="en">EN</option></select>
+      <button id="themeToggle" class="icon-toggle" title="Theme">🌙</button>
+      <span id="statusBadge" class="badge">starting</span>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="live">Live</button>
+    <button class="tab" data-tab="outages">Outages</button>
+    <button class="tab" data-tab="analytics">Analytics</button>
+    <button class="tab" data-tab="starlink">Starlink</button>
+    <button class="tab" data-tab="speedtest">Speedtest</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <main>
+    <section id="dashboard" class="panel active">
+      <div class="grid cards">
+        <div class="card"><span data-i18n="uptimeToday">Uptime today</span><b id="uptimeToday">—</b></div>
+        <div class="card"><span data-i18n="outagesToday">Outages today</span><b id="outagesToday">—</b></div>
+        <div class="card"><span data-i18n="downtimeToday">Downtime today</span><b id="downtimeToday">—</b></div>
+        <div class="card"><span data-i18n="longestOutage">Longest outage</span><b id="longestOutage">—</b></div>
+      </div>
+
+      <div class="grid two wide">
+        <div class="card">
+          <h2>Starlink quick insight</h2>
+          <div id="dashStarlinkSummary" class="dash-starlink-grid"></div>
+        </div>
+        <div class="card">
+          <h2>Recommendation</h2>
+          <div id="dashRecommendation" class="recommendation-box muted">No telemetry yet.</div>
+        </div>
+      </div>
+
+      <div class="card wide">
+        <h2 data-i18n="currentTargets">Current targets</h2>
+        <div id="targetsGrid" class="target-grid"></div>
+      </div>
+    </section>
+
+    <section id="live" class="panel">
+      <div class="card wide">
+        <h2 data-i18n="liveChecks">Live checks</h2>
+        <canvas id="latencyChart" height="90"></canvas>
+      </div>
+      <div class="card wide"><pre id="lastBatch"></pre></div>
+    </section>
+
+    <section id="outages" class="panel">
+      <div class="card wide">
+        <h2 data-i18n="outageEvents">Outage events</h2>
+        <table><thead><tr><th>Start</th><th>End</th><th>Duration</th><th>Failed targets</th></tr></thead><tbody id="outageRows"></tbody></table>
+      </div>
+    </section>
+
+    <section id="analytics" class="panel">
+      <div class="grid two">
+        <div class="card"><h2 data-i18n="outagesByHour">Outages by hour</h2><canvas id="hourChart" height="160"></canvas></div>
+        <div class="card"><h2 data-i18n="durationDistribution">Duration distribution</h2><canvas id="durationChart" height="160"></canvas></div>
+      </div>
+      <div class="grid two wide">
+        <div class="card"><h2 data-i18n="weeklyHeatmap">Weekly heatmap</h2><div id="heatmapBox"></div></div>
+        <div class="card"><h2 data-i18n="patterns">Detected patterns</h2><div id="patternsBox"></div></div>
+      </div>
+    </section>
+
+    <section id="starlink" class="panel">
+      <div class="card wide">
+        <div class="section-head">
+          <h2 data-i18n="starlinkTelemetry">Starlink telemetry</h2>
+          <div class="button-row compact-right">
+            <label class="switch-row compact"><input id="starlink_telemetry_enabled_page" type="checkbox"><span data-i18n="enableTelemetry">Enable telemetry updates</span></label>
+            <button id="fetchStarlinkNow" data-i18n="fetchStarlinkNow">Fetch Starlink now</button>
+          </div>
+        </div>
+        <div class="muted small" data-i18n="telemetryHint">If enabled, DishPulse polls local Starlink diagnostic data.</div>
+      </div>
+
+      <div class="grid cards starlink-cards">
+        <div class="card"><span data-i18n="slState">State</span><b id="slState">—</b></div>
+        <div class="card"><span data-i18n="slLatency">Latency</span><b id="slLatency">—</b></div>
+        <div class="card"><span data-i18n="slObstruction">Obstruction</span><b id="slObstruction">—</b></div>
+        <div class="card"><span data-i18n="slUptime">Uptime</span><b id="slUptime">—</b></div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h2 data-i18n="dishDirection">Dish direction</h2>
+          <div id="orientationCard"></div>
+          <div id="orientationNote" class="muted small"></div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="obstructionQuality">Link quality</h2>
+          <div id="qualityBox"></div>
+        </div>
+      </div>
+
+      <div class="grid two wide">
+        <div class="card">
+          <h2 data-i18n="starlinkTrend">Starlink trend</h2>
+          <canvas id="starlinkChart" height="130"></canvas>
+        </div>
+        <div class="card">
+          <h2 data-i18n="obstructionFocus">Obstruction focus</h2>
+          <canvas id="obstructionChart" height="130"></canvas>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h2 data-i18n="deviceInfo">Device info</h2>
+          <table class="kv-table"><tbody id="deviceInfoBody"></tbody></table>
+        </div>
+        <div class="card">
+          <h2 data-i18n="linkMetrics">Link metrics</h2>
+          <table class="kv-table"><tbody id="linkMetricsBody"></tbody></table>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h2 data-i18n="powerUsage">Power & usage</h2>
+          <table class="kv-table"><tbody id="powerUsageBody"></tbody></table>
+        </div>
+        <div class="card">
+          <h2 data-i18n="activeAlerts">Active alerts</h2>
+          <div id="alertsBox"></div>
+        </div>
+      </div>
+
+      <div class="card wide">
+        <details>
+          <summary data-i18n="rawTelemetry">Raw telemetry</summary>
+          <pre id="telemetryRaw"></pre>
+        </details>
+      </div>
+    </section>
+
+    <section id="speedtest" class="panel">
+      <div class="card wide">
+        <h2>Speedtest</h2>
+        <button id="runSpeedtest" data-i18n="runSpeedtest">Run speedtest now</button>
+        <div id="speedtestStatus"></div>
+        <table><thead><tr><th>Time</th><th>Download</th><th>Upload</th><th>Ping</th><th>Error</th></tr></thead><tbody id="speedRows"></tbody></table>
+      </div>
+    </section>
+
+    <section id="settings" class="panel">
+      <div class="card wide form">
+        <h2 data-i18n="settings">Settings</h2>
+        <label>Timeout ms <input id="timeout_ms" type="number" min="100" step="100"></label>
+        <label>Check interval seconds <input id="check_interval_seconds" type="number" min="0.2" step="0.1"></label>
+        <label>Outage start failed cycles <input id="outage_start_fail_cycles" type="number" min="1"></label>
+        <label>Recovery success cycles <input id="outage_recovery_success_cycles" type="number" min="1"></label>
+        <label>Ping targets, one per line <textarea id="ping_targets"></textarea></label>
+        <label>HTTP targets, one per line <textarea id="http_targets"></textarea></label>
+        <label class="switch-row"><input id="starlink_telemetry_enabled" type="checkbox"><span>Enable Starlink telemetry</span></label>
+        <label class="switch-row"><input id="speedtest_enabled" type="checkbox"><span>Enable scheduled speedtest</span></label>
+        <label>Speedtest frequency, hours <input id="speedtest_frequency_hours" type="number" min="1" step="1"></label>
+        <label class="switch-row"><input id="telegram_enabled" type="checkbox"><span>Enable Telegram alerts</span></label>
+        <label>Telegram bot token <input id="telegram_bot_token" type="password"></label>
+        <label>Telegram chat ID <input id="telegram_chat_id"></label>
+        <fieldset>
+          <legend>Telegram notification contents</legend>
+          <label class="switch-row"><input id="tg_outage_started" type="checkbox"><span>Outage started</span></label>
+          <label class="switch-row"><input id="tg_outage_recovered" type="checkbox"><span>Outage recovered</span></label>
+          <label class="switch-row"><input id="tg_include_duration" type="checkbox"><span>Include duration</span></label>
+          <label class="switch-row"><input id="tg_include_targets" type="checkbox"><span>Include targets</span></label>
+          <label class="switch-row"><input id="tg_include_starlink" type="checkbox"><span>Include Starlink snapshot</span></label>
+          <label class="switch-row"><input id="tg_speedtest" type="checkbox"><span>Speedtest results</span></label>
+          <label class="switch-row"><input id="tg_daily_summary" type="checkbox"><span>Daily summary</span></label>
+        </fieldset>
+        <label class="switch-row"><input id="autostart_enabled" type="checkbox"><span>Enable Windows autostart</span></label>
+        <div class="button-row">
+          <button id="saveSettings">Save settings</button>
+          <button id="testTelegram">Send Telegram test</button>
+        </div>
+        <div id="settingsSaved"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

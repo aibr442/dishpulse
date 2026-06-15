@@ -1,0 +1,6 @@
+starlink-grpc-core==1.2.5
+grpcio>=1.76.0
+grpcio-reflection>=1.76.0
+protobuf>=6.33.0
+yagrc>=1.1.2
+typing-extensions>=4.3.0
