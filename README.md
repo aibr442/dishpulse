@@ -187,7 +187,7 @@ Python 3.12 is recommended because some Python networking and telemetry dependen
 ### 2. Clone the repository
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/dishpulse.git
+git clone https://github.com/aibr442/dishpulse.git
 cd dishpulse
 ```
 
